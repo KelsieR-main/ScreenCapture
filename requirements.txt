@@ -1,0 +1,7 @@
+pyautogui
+pystray
+Pillow
+psutil
+requests
+win10toast
+pyinstaller
