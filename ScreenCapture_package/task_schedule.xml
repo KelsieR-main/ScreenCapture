@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="UTF-16"?>
+<!--
+  ScreenCapture_Bot — Task Scheduler Definition
+  ═══════════════════════════════════════════════════════════════════════════
+  Matches exactly the configuration shown in the Task Scheduler screenshots:
+
+  GENERAL
+    Name        : ScreenCapture_Bot
+    Description : Use this for Daily Report to capture the screen every 30 mins
+    Run as      : Current logged-on user (PLACEHOLDER_USER)
+    Privileges  : Run with highest privileges ✓
+    Configure   : Windows Vista / Server 2008 and above
+
+  TRIGGERS  (4 total — covers every wake scenario)
+    1. At logon          → user logs in / boots up / starts PC
+    2. On workstation unlock → returns from lock screen
+    3. On resume from sleep  → wakes from sleep or hibernate
+    4. On startup            → machine cold-boot (covers service restarts)
+
+  ACTIONS
+    Start a program: PLACEHOLDER_EXE
+
+  CONDITIONS
+    ✗ Start only if computer is idle            (unchecked — matches screenshot)
+    ✗ Start only if on AC power                 (unchecked — matches screenshot)
+    ✗ Wake computer to run this task            (unchecked — matches screenshot)
+    ✗ Start only if network available           (unchecked — matches screenshot)
+
+  SETTINGS
+    ✓ Allow task to be run on demand
+    ✗ Run task as soon as possible after missed (unchecked)
+    ✗ If the task fails, restart every          (unchecked)
+    ✓ Stop the task if it runs longer than      3 days
+    ✓ If running task does not end, force stop
+    ✗ Delete task if not scheduled again        (unchecked)
+    Multiple instances: Do not start a new instance
+  ═══════════════════════════════════════════════════════════════════════════
+  PLACEHOLDERS replaced at install time by install_task.bat:
+    PLACEHOLDER_USER → DOMAIN\Username  (e.g. VL-JVSANTOS-LTW\VSSC_JVSantos)
+    PLACEHOLDER_EXE  → Full path to ScreenCapture.exe
+-->
+<Task version="1.4" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+
+  <!-- ═══════════ REGISTRATION INFO ═══════════ -->
+  <RegistrationInfo>
+    <Date>2026-04-20T00:00:00</Date>
+    <Author>PLACEHOLDER_USER</Author>
+    <Description>Use this for Daily Report to capture the screen every 30 mins</Description>
+  </RegistrationInfo>
+
+  <!-- ═══════════ TRIGGERS ═══════════ -->
+  <Triggers>
+
+    <!-- TRIGGER 1: User logs on (covers boot-up, fresh login, domain sign-in) -->
+    <LogonTrigger>
+      <Enabled>true</Enabled>
+      <UserId>PLACEHOLDER_USER</UserId>
+      <Delay>PT15S</Delay>
+      <!-- 15-second delay gives desktop/shell time to fully load before app starts -->
+    </LogonTrigger>
+
+    <!-- TRIGGER 2: Workstation unlock (returning from lock screen) -->
+    <!--
+      SessionStateChangeTrigger with StateChange=SessionUnlock fires every time
+      the user unlocks their screen — matches the "On workstation unlock" trigger
+      visible in your Triggers screenshot.
+    -->
+    <SessionStateChangeTrigger>
+      <Enabled>true</Enabled>
+      <UserId>PLACEHOLDER_USER</UserId>
+      <StateChange>SessionUnlock</StateChange>
+      <Delay>PT5S</Delay>
+    </SessionStateChangeTrigger>
+
+    <!-- TRIGGER 3: Resume from sleep or hibernate -->
+    <!--
+      Listens for Windows Power Troubleshooter Event ID 1 (system resumed from sleep).
+      This matches the "On an event — Log: System, Source: Microsoft-Windows-Power-Troub..."
+      trigger visible in your Triggers screenshot.
+    -->
+    <EventTrigger>
+      <Enabled>true</Enabled>
+      <Subscription>
+        <![CDATA[
+          <QueryList>
+            <Query Id="0" Path="System">
+              <Select Path="System">
+                *[System[
+                  Provider[@Name='Microsoft-Windows-Power-Troubleshooter']
+                  and EventID=1
+                ]]
+              </Select>
+            </Query>
+          </QueryList>
+        ]]>
+      </Subscription>
+      <Delay>PT10S</Delay>
+    </EventTrigger>
+
+    <!-- TRIGGER 4: System startup (cold boot / restart) -->
+    <!--
+      BootTrigger fires when the machine starts up, before any user logs in.
+      Combined with the Logon trigger this ensures coverage of every boot scenario.
+    -->
+    <BootTrigger>
+      <Enabled>true</Enabled>
+      <Delay>PT20S</Delay>
+    </BootTrigger>
+
+  </Triggers>
+
+  <!-- ═══════════ PRINCIPAL (WHO RUNS IT) ═══════════ -->
+  <Principals>
+    <Principal id="Author">
+      <UserId>PLACEHOLDER_USER</UserId>
+      <LogonType>InteractiveToken</LogonType>
+      <!-- RunLevel HighestAvailable = "Run with highest privileges" checkbox -->
+      <RunLevel>HighestAvailable</RunLevel>
+    </Principal>
+  </Principals>
+
+  <!-- ═══════════ SETTINGS ═══════════ -->
+  <Settings>
+    <!-- ✓ Allow task to be run on demand -->
+    <AllowStartOnDemand>true</AllowStartOnDemand>
+
+    <!-- ✗ Run task as soon as possible after a scheduled start is missed -->
+    <StartWhenAvailable>false</StartWhenAvailable>
+
+    <!-- ✗ Run only if network connection available -->
+    <RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>
+
+    <!-- ✗ Run only if computer is idle -->
+    <IdleSettings>
+      <StopOnIdleEnd>true</StopOnIdleEnd>
+      <RestartOnIdle>false</RestartOnIdle>
+    </IdleSettings>
+    <RunOnlyIfIdle>false</RunOnlyIfIdle>
+
+    <!-- ✗ Wake computer to run this task -->
+    <WakeToRun>false</WakeToRun>
+
+    <!-- ✓ Stop the task if it runs longer than: 3 days -->
+    <ExecutionTimeLimit>P3D</ExecutionTimeLimit>
+
+    <!-- ✓ If the running task does not end when requested, force it to stop -->
+    <AllowHardTerminate>true</AllowHardTerminate>
+
+    <!-- ✗ If the task is not scheduled to run again, delete it after -->
+    <DeleteExpiredTaskAfter></DeleteExpiredTaskAfter>
+
+    <!-- Multiple instances: Do not start a new instance -->
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+
+    <!-- ✗ Stop if going on battery power -->
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+
+    <Enabled>true</Enabled>
+    <Hidden>false</Hidden>
+    <Priority>7</Priority>
+  </Settings>
+
+  <!-- ═══════════ ACTION ═══════════ -->
+  <Actions Context="Author">
+    <Exec>
+      <Command>PLACEHOLDER_EXE</Command>
+      <!-- WorkingDirectory set to the EXE's folder so config.json resolves correctly -->
+      <WorkingDirectory>PLACEHOLDER_DIR</WorkingDirectory>
+    </Exec>
+  </Actions>
+
+</Task>
